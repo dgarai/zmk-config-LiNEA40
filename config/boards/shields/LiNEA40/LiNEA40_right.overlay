@@ -1,6 +1,7 @@
 #include "LiNEA40.dtsi"
 #include <input/processors.dtsi>
 #include <input/processors/runtime-input-processor.dtsi>
+#include <dt-bindings/zmk/runtime_input_processor.h>
 #include <behaviors/battery_history_request.dtsi>
 #include <dt-bindings/zmk/input_transform.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
@@ -60,25 +61,43 @@
     };
 };
 
-// 速度・回転・スクロール量などは Dya Studio から実行時に調整可能
-// (mouse_runtime_input_processor / scroll_runtime_input_processor)
+// トラックボールの処理は DYA Studio の Trackball タブから実行時に変更できる runtime input processor にまとめた
+// （moNa2-v2 と同じ構成）。初期値は旧構成と同じ向き・量:
+//   マウス     = そのまま (1/1)。動かすと MOUSE レイヤー(4)へ自動切り替え（旧 zip_temp_layer 4 600）
+//   スクロール = SCROLL レイヤー(5)のときだけ。X→横 / Y→縦、縦は反転、1/60 倍（旧 scroller ノードと同じ）
+// scroll を先に置くことで、SCROLL レイヤー中は mouse 側（オートマウス）を通らない。
 &trackball_listener {
     status = "okay";
     device = <&trackball>;
-    input-processors =
-        <&mouse_runtime_input_processor>,
-        <&zip_temp_layer 4 600>;            // オートマウス: MOUSE(4) を 600ms
-
-    scroller {
-        layers = <5>;                       // SCROLL
-        input-processors =
-            <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>, //スクロール方向を逆転
-            <&zip_xy_to_scroll_mapper>,
-            <&scroll_runtime_input_processor>;
-    };
+    input-processors = <&scroll_runtime_input_processor &mouse_runtime_input_processor>;
 };
 
-&zip_temp_layer {
-    require-prior-idle-ms = <200>;
-    excluded-positions = <16 17 18>;        // J K L (クリック用コンボ) ではオートマウスを解除しない
+&mouse_runtime_input_processor {
+    temp-layer-enabled;
+    temp-layer = <4>;                           // 4 = MOUSE（オートマウスレイヤー）
+    temp-layer-deactivation-delay-ms = <600>;   // 旧 zip_temp_layer 4 600 と同じ
+};
+
+&scroll_runtime_input_processor {
+    x-codes = <INPUT_REL_X>;
+    y-codes = <INPUT_REL_Y>;
+    xy-to-scroll-enabled;
+    y-invert;                                   // スクロール方向を逆転（旧 INPUT_TRANSFORM_Y_INVERT）
+    active-layers = <(1 << 5)>;                 // 5 = SCROLL
+    scale-multiplier = <1>;
+    scale-divisor = <60>;                       // 旧構成（scroll_runtime_input_processor の既定値）と同じ
+};
+
+/ {
+    // DYA Studio のキーマップ表示にトラックボールを描く（表示専用）
+    // 右親指列のキーの間 (x=900, y=300) に置いている
+    trackball_layout: trackball_layout {
+        compatible = "cormoran,physical-layout-trackball";
+        display-name = "Trackball";
+        size = <100>;
+        x = <900>;
+        y = <300>;
+        linked-device-identifiers = "mouse", "scroll";
+        linked-subsystems = "cormoran_rip", "cormoran_rip";
+    };
 };

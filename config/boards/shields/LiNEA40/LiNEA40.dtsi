@@ -99,3 +99,9 @@
         status = "disabled";
     };
 };
+
+// NFC ピン（P0.09 / P0.10）を GPIO として使う。
+// Zephyr 4.x では Kconfig の NFCT_PINS_AS_GPIOS が廃止され、devicetree で指定する。
+&uicr {
+    nfct-pins-as-gpios;
+};
