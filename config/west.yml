@@ -1,24 +1,76 @@
 manifest:
+  # DYA Studio レベル2 対応（moNa2-v2 と同じ構成、2026-12-12）
+  # ZMK 本体を Custom Studio Protocol 対応の cormoran fork に差し替え、
+  # DYA Studio 用モジュールを追加している。
+  # 参考: https://github.com/cormoran/zmk-config-dya-studio-sample
+  #       https://github.com/cormoran/zmk-keyboard-dya2/blob/main/config/west-dependency.yml
   defaults:
     remote: cormoran
     revision: main
   remotes:
     - name: cormoran
       url-base: https://github.com/cormoran
-    - name: caksoylar
+    - name: caksoylar  # <-- RGB LED
       url-base: https://github.com/caksoylar
   projects:
-    # Dya Studio 対応の cormoran 版 ZMK (公式 DYA Dash と同じ main+dya)
+    # --- ZMK 本体（cormoran fork）と Zephyr ---------------------------------
     - name: zmk
       revision: main+dya
-      import: app/west.yml
-    - name: zmk-module-ble-management
-    - name: zmk-module-battery-history
-    - name: zmk-module-settings-rpc
-    - name: zmk-module-runtime-input-processor
+      import:
+        file: app/west.yml
+    - name: zephyr
+      revision: v4.1.0+zmk-fixes+nrf-half-duplex-uart
+      clone-depth: 1
+      import:
+        name-blocklist:
+          - ci-tools
+          - hal_altera
+          - hal_cypress
+          - hal_infineon
+          - hal_microchip
+          - hal_nxp
+          - hal_openisa
+          - hal_xtensa
+          - hal_st
+          - hal_ti
+          - loramac-node
+          - mcuboot
+          - mcumgr
+          - net-tools
+          - openthread
+          - edtt
+          - trusted-firmware-m
+
+    # --- コア -------------------------------------------------------------
     - name: zmk-feature-custom-settings
-    # PMW3610 ドライバ (Dya Studio からセンサー設定可能)
+    - name: zmk-feature-fast-keymap
+
+    # --- Keymap / Macro / Combo タブ ---------------------------------------
+    - name: zmk-feature-runtime-macro
+    - name: zmk-feature-runtime-combo
+    - name: zmk-feature-input-stream
+    - name: zmk-feature-module-physical-layout
+
+    # --- Trackball タブ（PMW3610 ドライバは badjeff 版から置き換え）---------
     - name: zmk-driver-pmw3610-with-custom-studio-rpc
+    - name: zmk-module-runtime-input-processor
+
+    # --- Connection タブ ---------------------------------------------------
+    - name: zmk-module-ble-management
+    - name: zmk-feature-default-layer
+      revision: codex/custom-rpc-rewrite
+    - name: zmk-feature-os-detection
+
+    # --- Settings タブ -----------------------------------------------------
+    - name: zmk-module-settings-rpc
+    - name: zmk-module-battery-history
+
+    # --- Troubleshooting タブ ----------------------------------------------
+    - name: zmk-feature-device-info
+    - name: zmk-feature-watchdog
+    - name: zmk-feature-kscan-diagnostics
+
+    # --- その他 -------------------------------------------------------------
     - name: zmk-rgbled-widget
       remote: caksoylar
       revision: main
